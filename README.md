@@ -113,7 +113,7 @@ except sr.RequestError as e:
 | `random.shuffle()` | `random.shuffle(word_list)` | Embaralhar as palavras |
 | Loop `for` | `for word in word_list:` | Repetir a rodada para cada palavra |
 | Contadores | `score` e `errors` | Guardar pontos e erros (`+= 1`) |
-| Comparação `==` | `recognised == translation` | Ver se você falou a palavra certa |
+| Função com `in` | `acertou(options, correct)` | Ver se você falou a palavra certa |
 | `break` / `continue` | Game over / pular palavra | Sair do loop ou ir para a próxima palavra |
 
 ---
@@ -128,13 +128,13 @@ O jogo completo, com comentários, está no arquivo [`main.py`](main.py). Resumo
 
 **Parte 3: loop e gravação.** `for word in word_list` repete tudo que está recuado abaixo, uma vez por palavra. A gravação é igual à da L3.
 
-**Parte 4: reconhecer e traduzir.** O Google agora espera **inglês** (`language="en"`). Depois, `translator.translate(word, src="pt-BR", dest="en")` descobre a resposta certa. `.lower()` evita erro por causa de maiúsculas.
+**Parte 4: reconhecer.** O Google agora espera **inglês** (`language="en-US"`). Com `show_all=True` ele devolve todas as opções que achou (por exemplo `"dog"`, `"Doug"`), e não só a primeira.
 
-**Parte 5: comparar e pontuar.** Se `recognised == translation`, soma ponto; senão, soma erro e mostra a resposta correta. Com `errors >= max_errors`, o `break` encerra o loop.
+**Parte 5: comparar e pontuar.** A resposta certa vem do próprio dicionário: cada palavra em português tem uma lista de respostas aceitas em inglês. A função `acertou()` tira maiúsculas e pontuação e aceita a palavra sozinha ou numa frase curta (`"the cat"`). Acertou: soma ponto. Errou: soma erro e mostra a resposta. Com `errors >= max_errors`, o `break` encerra o loop.
 
 **Parte 6: tratamento de erros.** `UnknownValueError` significa que a fala não foi entendida (conta como erro). `RequestError` indica problema de internet ou do serviço.
 
-**Plano B da tradução.** Se o `googletrans` falhar, o `try/except` com `continue` pula a palavra sem descontar ponto. Já está incluído no `main.py`.
+**Por que não usamos o `googletrans` aqui?** Para descobrir a resposta certa ele não é confiável: não aceita `src="pt-BR"` (dá erro e o jogo pulava todas as palavras, ficando com 0 pontos) e traduz "cachorro" como "puppy". Com as respostas no dicionário, a correção é sempre a mesma.
 
 ---
 
@@ -164,7 +164,8 @@ Construa em etapas e **teste cada uma** antes de seguir.
 | Erro de áudio ou o script trava | Feche programas que usam o microfone (Zoom, Meet) e rode de novo |
 | A fala quase nunca é reconhecida | Fale perto do microfone, em ambiente silencioso, logo após "Fale agora..." |
 | `ModuleNotFoundError` | A biblioteca não foi instalada nesse Python: rode o `pip install` no terminal da própria IDE |
-| Erro no `googletrans` | Instale a versão certa: `pip install googletrans==4.0.0rc1` |
+| Fala certo e mesmo assim não pontua | Confira se a resposta está na lista da palavra em `words_by_level` |
+| Nada é reconhecido | Veja qual microfone é o padrão do Windows (Configurações → Sistema → Som → Entrada). O `sounddevice` usa esse |
 | `Service error` | Confira sua internet e tente de novo |
 | Mac: nada é gravado | Ajustes do Sistema → Privacidade e Segurança → Microfone → permita o Terminal/IDE |
 | Linux: erro de PortAudio | `sudo apt install libportaudio2` |
@@ -173,7 +174,7 @@ Construa em etapas e **teste cada uma** antes de seguir.
 
 ## 7. Ideias para personalizar
 
-- Trocar as palavras ou criar um **novo nível** (ex.: `"animais"`) no dicionário `words_by_level`.
+- Trocar as palavras ou criar um **novo nível** (ex.: `"animais"`) no dicionário `words_by_level`, sempre com a lista de respostas em inglês.
 - Mudar a quantidade de **vidas** com `max_errors`.
 - Dar **mais tempo** para falar aumentando `duration`.
 - Ignorar pontuação na comparação com `.strip(".,!? ")` em `recognised`.
@@ -182,6 +183,31 @@ Construa em etapas e **teste cada uma** antes de seguir.
 - Deixar as mensagens mais divertidas, com emojis.
 
 > Primeiro faça o jogo funcionar igual ao exemplo. Depois comece a personalizar.
+
+---
+
+## 8. Versão animada no navegador: Monstro do Gelo
+
+Além do `main.py`, o projeto tem uma versão com tela: você escolhe um herói (Pira, Kai ou Bip) e ataca o **Glacius, o Monstro do Gelo**, falando as palavras em inglês. Acertos seguidos fazem **combo** e o golpe fica mais forte. Com 3 erros, o herói congela.
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | As telas do jogo |
+| `style.css` | O visual: cenário, luzes e animações |
+| `script.js` | A lógica: palavras, correção, ataques e microfone |
+| `servidor.py` | Reconhece a fala pelo Python (o mesmo Google do `main.py`) |
+
+**Como jogar (recomendado):** no terminal do VS Code, rode o comando abaixo. O jogo abre no navegador em `http://127.0.0.1:5050`.
+
+```bash
+python servidor.py
+```
+
+O navegador grava a sua fala e manda para o `servidor.py`, que reconhece igual ao `main.py`. Assim funciona em qualquer navegador e usa o microfone escolhido no botão **🎤 Testar microfone**.
+
+**Pelo Live Server:** clique com o botão direito no `index.html` → **Open with Live Server**. Se o `servidor.py` estiver rodando, o jogo usa ele. Se não estiver, usa o reconhecimento de voz do próprio navegador (Chrome ou Edge), que nem sempre entende.
+
+**Sem microfone:** use "Digitar a resposta".
 
 ---
 

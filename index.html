@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speak Right · Monstro do Gelo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Lilita+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="neve" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="geada" id="geada" aria-hidden="true"></div>
+
+  <!-- ===================== TELA 1: ESCOLHA ===================== -->
+  <section id="tela-inicio" class="tela ativa">
+    <h1 class="titulo">Speak Right <span>Monstro do Gelo</span></h1>
+    <p class="sub">
+      O Glacius congelou a vila. Fale em inglês a palavra que aparecer para atacar.
+      Acertos seguidos fazem combo e o golpe fica mais forte.
+    </p>
+
+    <h2 class="passo">1. Escolha seu herói</h2>
+    <div class="herois" id="herois"></div>
+
+    <h2 class="passo">2. Escolha o nível</h2>
+    <div class="niveis" id="niveis">
+      <button class="nivel" data-nivel="facil"><strong>Fácil</strong><small>animais e comidas</small></button>
+      <button class="nivel" data-nivel="medio"><strong>Médio</strong><small>casa e escola</small></button>
+      <button class="nivel" data-nivel="dificil"><strong>Difícil</strong><small>palavras longas</small></button>
+    </div>
+
+    <button id="btn-comecar" class="btn-principal" disabled>Começar a batalha</button>
+    <button class="btn-secundario btn-abrir-mic" type="button">🎤 Testar microfone</button>
+    <p class="nota" id="nota-navegador">Use o Chrome ou o Edge e permita o microfone quando o navegador pedir.</p>
+  </section>
+
+  <!-- ===================== TELA 2: BATALHA ===================== -->
+  <section id="tela-batalha" class="tela">
+    <header class="hud">
+      <div class="hud-bloco hud-heroi">
+        <div class="hud-nome"><span id="nome-heroi">Herói</span></div>
+        <div class="vidas" id="vidas" aria-label="Vidas"></div>
+      </div>
+
+      <div class="hud-bloco hud-monstro">
+        <div class="hud-nome"><span>Glacius, o Monstro do Gelo</span><span id="texto-vida">100/100</span></div>
+        <div class="barra">
+          <div class="barra-fantasma" id="barra-fantasma"></div>
+          <div class="barra-vida" id="barra-vida"></div>
+        </div>
+      </div>
+
+      <div class="hud-botoes">
+        <button class="btn-icone btn-abrir-mic" aria-label="Testar microfone" title="Microfone">🎤</button>
+        <button class="btn-icone" id="btn-som" aria-label="Desligar som" title="Som">🔊</button>
+      </div>
+    </header>
+
+    <div class="arena" id="arena">
+      <div class="estrelas" aria-hidden="true"></div>
+      <div class="lua" aria-hidden="true"></div>
+      <div class="montanhas" aria-hidden="true"></div>
+      <div class="chao" aria-hidden="true"></div>
+      <div class="luz luz-heroi" aria-hidden="true"></div>
+      <div class="luz luz-monstro" aria-hidden="true"></div>
+
+      <div class="lutador heroi" id="heroi-arena"><div class="corpo"></div></div>
+
+      <div class="lutador monstro" id="monstro">
+        <div class="corpo">
+          <svg viewBox="0 0 220 240" aria-label="Glacius, o monstro do gelo">
+            <defs>
+              <linearGradient id="gelo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f0f9ff"/>
+                <stop offset=".5" stop-color="#7dd3fc"/>
+                <stop offset="1" stop-color="#0369a1"/>
+              </linearGradient>
+              <linearGradient id="gelo-escuro" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#7dd3fc"/>
+                <stop offset="1" stop-color="#075985"/>
+              </linearGradient>
+              <radialGradient id="olho" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#ecfeff"/>
+                <stop offset=".5" stop-color="#22d3ee"/>
+                <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="110" cy="232" rx="82" ry="9" fill="rgba(0,0,0,.3)"/>
+            <!-- pernas -->
+            <path d="M68 186 L60 228 H98 L94 186Z" fill="url(#gelo-escuro)"/>
+            <path d="M126 186 L122 228 H160 L152 186Z" fill="url(#gelo-escuro)"/>
+            <!-- braços (giram no ombro) -->
+            <g class="braco-m braco-m-esq" style="transform-origin: 54px 112px">
+              <path d="M48 104 L10 150 L18 176 L42 168 L62 136Z" fill="url(#gelo-escuro)" stroke="#e0f2fe" stroke-width="2"/>
+              <path d="M10 150 L0 168 L14 166Z M18 176 L12 192 L26 180Z" fill="#bae6fd"/>
+            </g>
+            <g class="braco-m braco-m-dir" style="transform-origin: 166px 112px">
+              <path d="M172 104 L210 150 L202 176 L178 168 L158 136Z" fill="url(#gelo-escuro)" stroke="#e0f2fe" stroke-width="2"/>
+              <path d="M210 150 L220 168 L206 166Z M202 176 L208 192 L194 180Z" fill="#bae6fd"/>
+            </g>
+            <!-- corpo de cristal -->
+            <path d="M110 38 L170 78 L184 148 L152 198 H68 L36 148 L50 78Z" fill="url(#gelo)" stroke="#e0f2fe" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M110 38 L96 120 L68 198 M110 38 L126 120 L152 198 M50 78 L96 120 H126 L170 78 M36 148 L96 120 M184 148 L126 120"
+                  stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/>
+            <!-- espinhos -->
+            <path d="M76 62 L64 14 L94 50Z M104 42 L112 0 L124 44Z M140 56 L160 16 L152 68Z"
+                  fill="#bae6fd" stroke="#f0f9ff" stroke-width="2" stroke-linejoin="round"/>
+            <!-- olhos (olhando para o herói, à esquerda) -->
+            <path d="M70 96 L100 104 L94 116 L74 112Z" fill="#0c4a6e"/>
+            <path d="M118 104 L148 96 L144 112 L124 116Z" fill="#0c4a6e"/>
+            <g class="olhos">
+              <circle cx="84" cy="107" r="9" fill="url(#olho)" class="brilho"/>
+              <circle cx="128" cy="107" r="9" fill="url(#olho)" class="brilho"/>
+            </g>
+            <!-- boca -->
+            <path d="M80 138 L90 148 L100 138 L110 150 L120 138 L130 148 L140 138 L134 162 H86Z" fill="#0c4a6e"/>
+            <!-- rachaduras (aparecem quando a vida cai) -->
+            <path class="rachadura r1" d="M58 88 L74 116 L64 138 L80 170 M74 116 L90 124" stroke="#0c4a6e" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path class="rachadura r2" d="M162 90 L146 116 L158 140 L140 178 M146 116 L128 128 M110 40 L106 70 L116 86" stroke="#0c4a6e" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div id="efeitos" class="efeitos" aria-hidden="true"></div>
+      <div id="flash" class="flash" aria-hidden="true"></div>
+      <div class="vinheta" aria-hidden="true"></div>
+    </div>
+
+    <div class="painel">
+      <div class="combo" id="combo" aria-live="polite"></div>
+      <p class="rotulo">Como se diz em inglês?</p>
+      <div class="palavra" id="palavra">gato</div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+
+      <button id="btn-falar" class="btn-falar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" fill="currentColor"/></svg>
+        <span id="btn-falar-texto">Falar</span>
+      </button>
+      <div class="nivel-fala" id="nivel-fala-caixa" hidden aria-hidden="true"><div id="nivel-fala"></div></div>
+      <p class="dica" id="dica">ou aperte a barra de espaço</p>
+
+      <form id="form-digitar" class="digitar" hidden>
+        <input id="input-resposta" autocomplete="off" spellcheck="false" placeholder="Digite em inglês" aria-label="Resposta em inglês">
+        <button type="submit">Atacar</button>
+      </form>
+      <button id="btn-modo" class="link" type="button">Sem microfone? Digitar a resposta</button>
+    </div>
+  </section>
+
+  <!-- ===================== TELA 3: RESULTADO ===================== -->
+  <section id="tela-fim" class="tela">
+    <div class="cartao-fim">
+      <h2 id="fim-titulo" class="fim-titulo"></h2>
+      <p id="fim-texto" class="fim-texto"></p>
+      <div class="stats" id="fim-stats"></div>
+      <div class="acoes">
+        <button id="btn-denovo" class="btn-principal">Lutar de novo</button>
+        <button id="btn-trocar" class="btn-secundario">Trocar herói ou nível</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== NOTIFICAÇÃO: CONFIGURE O MICROFONE ===================== -->
+  <div class="toast" id="toast-mic" role="status" hidden>
+    <div class="toast-icone" aria-hidden="true">🎤</div>
+    <div class="toast-corpo">
+      <strong id="toast-titulo">Configure seu microfone</strong>
+      <span id="toast-texto">Clique no ícone 🎤 e escolha o microfone que você vai usar.</span>
+      <button class="toast-acao" id="btn-toast-config" type="button">Configurar agora</button>
+    </div>
+    <button class="toast-fechar" id="btn-toast-fechar" type="button" aria-label="Fechar aviso">✕</button>
+  </div>
+
+  <!-- ===================== TESTE DO MICROFONE ===================== -->
+  <dialog id="dialogo-mic" class="dialogo">
+    <h2 class="dialogo-titulo">Testar microfone</h2>
+    <ol class="dialogo-passos">
+      <li>Escolha o microfone e fale alguma coisa. <b>A barra tem que se mexer.</b></li>
+      <li>Depois aperte <b>Testar reconhecimento</b> e diga <b>“hello”</b>.</li>
+    </ol>
+    <select id="lista-mic" aria-label="Microfone"></select>
+    <div class="medidor"><div id="medidor-nivel"></div></div>
+    <div class="dialogo-botoes">
+      <button id="btn-testar-voz" class="btn-secundario" type="button">Testar reconhecimento</button>
+      <button id="btn-ouvir-gravacao" class="btn-secundario" type="button" hidden>▶ Ouvir o que gravei</button>
+    </div>
+    <p id="mic-status" class="mic-status" aria-live="polite"></p>
+    <p id="mic-modo" class="dica-mic"></p>
+    <p class="dica-mic">
+      A barra se mexe mas o jogo não entende? Rode <b>python servidor.py</b> no terminal do VS Code e recarregue a
+      página: o jogo passa a reconhecer a fala pelo Python, igual ao main.py.
+    </p>
+    <button id="btn-fechar-mic" class="btn-principal" type="button">Pronto</button>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

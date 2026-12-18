@@ -17,7 +17,6 @@ Regras:
 import sounddevice as sd             # grava o áudio do microfone
 import scipy.io.wavfile as wav       # salva a gravação em um arquivo .wav
 import speech_recognition as sr      # transforma áudio em texto
-from googletrans import Translator   # traduz texto de um idioma para outro
 import random                        # embaralha as palavras
 import time                          # faz pausas (time.sleep)
 
@@ -32,14 +31,57 @@ errors = 0            # erros (começa em 0)
 
 # ============================================================
 # 3) PALAVRAS POR NÍVEL
-# Dicionário: chave = nível, valor = lista de palavras
+# Dicionário: chave = nível, valor = outro dicionário
+#   palavra em português -> lista de respostas certas em inglês
+# A primeira resposta da lista é a que aparece quando você erra.
+# (Antes o jogo usava o googletrans para descobrir a resposta, mas ele
+#  traduz "cachorro" como "puppy" e às vezes falha. Assim é garantido.)
 # ============================================================
 words_by_level = {
-    "fácil": ["gato", "cachorro", "maçã", "leite", "sol"],
-    "médio": ["casa", "escola", "amigo", "janela", "amarelo"],
-    "difícil": ["tecnologia", "universidade", "informação",
-                "pronúncia", "imaginação"],
+    "fácil": {
+        "gato": ["cat"],
+        "cachorro": ["dog"],
+        "maçã": ["apple"],
+        "leite": ["milk"],
+        "sol": ["sun", "son"],      # "son" soa igual a "sun"
+    },
+    "médio": {
+        "casa": ["house", "home"],
+        "escola": ["school"],
+        "amigo": ["friend"],
+        "janela": ["window"],
+        "amarelo": ["yellow"],
+    },
+    "difícil": {
+        "tecnologia": ["technology"],
+        "universidade": ["university"],
+        "informação": ["information"],
+        "pronúncia": ["pronunciation"],
+        "imaginação": ["imagination"],
+    },
 }
+
+
+# ============================================================
+# CORREÇÃO AUTOMÁTICA
+# ============================================================
+def limpar(texto):
+    """Deixa em minúsculo e tira a pontuação: 'The Cat!' -> 'the cat'."""
+    texto = texto.lower()
+    for sinal in ".,!?;:\"'":
+        texto = texto.replace(sinal, "")
+    return texto.strip()
+
+
+def acertou(falas, respostas):
+    """True se alguma das falas tem uma resposta certa.
+    Aceita a palavra sozinha ou numa frase curta ('the cat', 'a dog')."""
+    for fala in falas:
+        palavras = limpar(fala).split()
+        for resposta in respostas:
+            if resposta in palavras:
+                return True
+    return False
 
 # ============================================================
 # 4) ESCOLHA DA DIFICULDADE
@@ -55,8 +97,9 @@ while level not in words_by_level:
     print("Nível não encontrado. Tente novamente.")
     level = input(">>> ").strip().lower()
 
-# Pega a lista de palavras do nível escolhido e embaralha a ordem
-word_list = words_by_level[level]
+# Pega as palavras do nível escolhido e embaralha a ordem
+answers = words_by_level[level]       # palavra -> respostas certas
+word_list = list(answers)             # só as palavras em português
 random.shuffle(word_list)
 
 print(f"\nNível de dificuldade: {level.capitalize()}")
@@ -68,7 +111,6 @@ time.sleep(2)  # espera 2 segundos para dar tempo de ler
 # 5) FERRAMENTAS (criadas uma única vez, antes do loop)
 # ============================================================
 recognizer = sr.Recognizer()   # reconhece a fala
-translator = Translator()      # traduz as palavras
 
 # ============================================================
 # 6) LOOP PRINCIPAL: uma rodada para cada palavra
@@ -91,40 +133,37 @@ for word in word_list:
         with sr.AudioFile("output.wav") as source:
             audio = recognizer.record(source)
 
-        recognised = recognizer.recognize_google(audio, language="en").lower()
-        print("Você disse:", recognised)
+        # show_all=True devolve todas as opções que o Google achou
+        # (ex.: "dog", "Doug"), e não só a primeira
+        result = recognizer.recognize_google(audio, language="en-US",
+                                             show_all=True)
+        if not result:                      # nada reconhecido
+            raise sr.UnknownValueError()
+        options = [alt["transcript"] for alt in result["alternative"]]
+        print("Você disse:", options[0])
 
-        # --- 6.3) Descobrir a resposta certa: traduzir PT -> EN ---
-        # Se o googletrans falhar, pulamos a palavra sem descontar ponto
-        try:
-            translation = translator.translate(
-                word, src="pt-BR", dest="en").text.lower()
-        except Exception:
-            print("Alguns problemas com o serviço de tradução. "
-                  "Palavras estão sendo puladas sem que a "
-                  "pontuação seja descontada.")
-            continue  # vai direto para a próxima palavra
-
-        print("Tradução:", translation)
+        # --- 6.3) A resposta certa vem do dicionário ---
+        correct = answers[word]
 
         # --- 6.4) Comparar o que você falou com a resposta certa ---
-        if recognised == translation:
+        if acertou(options, correct):
             score += 1
             print("Correto! +1 ponto")
         else:
             errors += 1
-            print(f"Não exatamente. Deveria ser: {translation}. "
+            print(f"Não exatamente. Deveria ser: {correct[0]}. "
                   f"Erros: {errors}/{max_errors}")
 
         # Se atingiu o limite de erros, encerra o loop com break
         if errors >= max_errors:
-            print("\nGame over. You made 3 mistakes.")
+            print("\nFim de jogo. Você cometeu 3 erros.")
             break
 
     # A fala não foi entendida pelo Google: conta como erro
     except sr.UnknownValueError:
         errors += 1
-        print(f"Speech could not be recognised. Errors: {errors}/{max_errors}")
+        print(f"Não deu para entender. Fale perto do microfone. "
+              f"Erros: {errors}/{max_errors}")
         if errors >= max_errors:
             print("\nFim de jogo. Você cometeu 3 erros.")
             break
